@@ -10,21 +10,33 @@ import { cacheService } from '../app.js';
 import ApplicationService from '../services/applications.service.js';
 
 export async function createApplication(req, res) {
+  const { rows: existing } = await pool.query(
+    'SELECT id FROM applications WHERE user_id = $1 AND job_id = $2',
+    [req.user.id, req.body.job_id],
+  );
+  if (existing[0]) {
+    throw fail(400, 'You have already applied for this job');
+  }
+
   const { rows } = await pool.query(
     `INSERT INTO applications (user_id, job_id, status)
     VALUES ($1, $2, 'pending')
-    RETURNING id`,
+    RETURNING *`,
     [req.user.id, req.body.job_id]
   );
 
-  const applicationId = rows[0].id;
+  const application = rows[0];
 
   await ApplicationService.sendMessage(
     'application:jobs',
-    JSON.stringify({ application_id: applicationId })
+    JSON.stringify({ application_id: application.id })
   );
-  await cacheService.delete(`applicationsUser:${req.user.id}`);
-  respond(addDatabaseHeader(res), applicationId, 201, 'Application created successfully');
+  await Promise.all([
+    cacheService.delete(`applicationsUser:${req.user.id}`),
+    cacheService.delete(`applicationsJob:${req.body.job_id}`),
+    cacheService.delete('applications:all'),
+  ]);
+  respond(addDatabaseHeader(res), application, 201, 'Application created successfully');
 }
 
 export async function listApplications(req, res) {
@@ -34,9 +46,20 @@ export async function listApplications(req, res) {
     const all = await cacheService.get(cacheKey);
     respond(addCachingHeader(res), JSON.parse(all), 200, 'success');
   } catch (error) {
-    const { rows } = await pool.query('SELECT * FROM applications ORDER BY created_at DESC');
-    await cacheService.set(cacheKey, JSON.stringify(rows));
-    respond(addDatabaseHeader(res), { applications: rows });
+    const { rows } = await pool.query(
+      `SELECT a.id, a.user_id, a.job_id, a.status, a.created_at, a.updated_at,
+              u.name AS user_name, u.email AS user_email,
+              j.title AS job_title, j.job_type, j.experience_level, j.location_type,
+              c.name AS company_name
+       FROM applications a
+       JOIN users u ON u.id = a.user_id
+       JOIN jobs j ON j.id = a.job_id
+       JOIN companies c ON c.id = j.company_id
+       ORDER BY a.created_at DESC`
+    );
+    const payload = { applications: rows };
+    await cacheService.set(cacheKey, JSON.stringify(payload));
+    respond(addDatabaseHeader(res), payload);
   }
 }
 
@@ -53,8 +76,9 @@ export async function listApplicationsByUser(req, res) {
     [req.params.userId],
     );
 
-    await cacheService.set(cacheKey, JSON.stringify(rows));
-    respond(addDatabaseHeader(res), { applications: rows });
+    const payload = { applications: rows };
+    await cacheService.set(cacheKey, JSON.stringify(payload));
+    respond(addDatabaseHeader(res), payload);
   }
 }
 
@@ -71,8 +95,9 @@ export async function listApplicationsByJob(req, res) {
     [req.params.jobId],
     );
 
-    await cacheService.set(cacheKey, JSON.stringify(rows));
-    respond(addDatabaseHeader(res), { applications: rows });
+    const payload = { applications: rows };
+    await cacheService.set(cacheKey, JSON.stringify(payload));
+    respond(addDatabaseHeader(res), payload);
   }
 }
 
@@ -94,15 +119,28 @@ export async function getApplication(req, res) {
 export async function updateApplication(req, res) {
   const application = await updateRecord('applications', req.params.id, req.body);
   if (!application) throw fail(404, 'Application not found');
-  await cacheService.delete(`application:${req.params.id}`);
-  await cacheService.delete(`application:all`);
+  await Promise.all([
+    cacheService.delete(`applications:${req.params.id}`),
+    cacheService.delete('applications:all'),
+    cacheService.delete(`applicationsUser:${application.user_id}`),
+    cacheService.delete(`applicationsJob:${application.job_id}`),
+  ]);
   respond(res, application, 200, 'Application updated successfully');
 }
 
 export async function deleteApplication(req, res) {
-  const application = await deleteRecord('applications', req.params.id);
+  if (!isUuid(req.params.id)) throw fail(404, 'Application not found');
+  const { rows } = await pool.query(
+    'DELETE FROM applications WHERE id = $1 RETURNING *',
+    [req.params.id],
+  );
+  const application = rows[0];
   if (!application) throw fail(404, 'Application not found');
-  await cacheService.delete(`application:${req.params.id}`);
-  await cacheService.delete(`application:all`);
+  await Promise.all([
+    cacheService.delete(`applications:${req.params.id}`),
+    cacheService.delete('applications:all'),
+    cacheService.delete(`applicationsUser:${application.user_id}`),
+    cacheService.delete(`applicationsJob:${application.job_id}`),
+  ]);
   respond(res, application, 200, 'Application deleted successfully');
 }

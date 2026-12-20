@@ -41,7 +41,7 @@ export async function deleteBookmark(req, res) {
   );
   if (!rows[0]) throw fail(404, 'Bookmark not found');
   await cacheService.delete(`bookmark:${rows[0].id}`);
-  await cacheService.delete(`userBookmarks:${req.params.userId}`);
+  await cacheService.delete(`userBookmarks:${req.user.id}`);
   respond(res, { id: rows[0].id }, 200, 'Bookmark deleted successfully');
 }
 
@@ -53,11 +53,16 @@ export async function listBookmarks(req, res) {
     respond(addCachingHeader(res), JSON.parse(bookmarks), 200, 'success');
   } catch (error) {
     const { rows } = await pool.query(
-    'SELECT * FROM bookmarks WHERE user_id = $1 ORDER BY created_at DESC',
-    [req.user.id],
+      `SELECT j.*, b.id, b.user_id, b.job_id, b.created_at
+       FROM bookmarks b
+       JOIN jobs j ON j.id = b.job_id
+       WHERE b.user_id = $1
+       ORDER BY b.created_at DESC`,
+      [req.user.id],
     );
 
-    await cacheService.set(cacheKey, JSON.stringify(rows));
-    respond(addDatabaseHeader(res), { bookmarks: rows });
+    const payload = { bookmarks: rows };
+    await cacheService.set(cacheKey, JSON.stringify(payload));
+    respond(addDatabaseHeader(res), payload);
   }
 }

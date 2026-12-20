@@ -15,7 +15,15 @@ export async function getProfile(req, res) {
 
 export async function getProfileApplications(req, res) {
   const { rows } = await pool.query(
-    'SELECT * FROM applications WHERE user_id = $1 ORDER BY created_at DESC',
+    `SELECT a.id, a.user_id, a.job_id, a.status, a.created_at, a.updated_at,
+            j.title, j.description, j.job_type, j.experience_level,
+            j.location_type, j.location_city, j.salary_min, j.salary_max,
+            c.name AS company_name
+     FROM applications a
+     JOIN jobs j ON j.id = a.job_id
+     JOIN companies c ON c.id = j.company_id
+     WHERE a.user_id = $1
+     ORDER BY a.created_at DESC`,
     [req.user.id],
   );
   respond(res, { applications: rows });

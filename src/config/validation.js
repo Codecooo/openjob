@@ -9,6 +9,12 @@ export const userSchema = Joi.object({
   role: Joi.string().valid('user').default('user'),
 });
 
+export const userUpdateSchema = Joi.object({
+  name: Joi.string().trim().min(1).max(120).optional(),
+  email: Joi.string().trim().email().max(255).optional(),
+  password: Joi.string().min(8).max(128).optional(),
+}).min(1);
+
 export const companySchema = Joi.object({
   name: Joi.string().trim().min(1).max(160).required(),
   location: Joi.string().trim().min(1).max(160).required(),

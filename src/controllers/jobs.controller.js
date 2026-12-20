@@ -20,7 +20,9 @@ export async function listJobs(req, res) {
   }
   const where = filters.length ? `WHERE ${filters.join(' AND ')}` : '';
   const { rows } = await pool.query(
-    `SELECT j.*, c.name AS company_name
+    `SELECT j.id, j.company_id, j.category_id, j.title, j.job_type, j.experience_level,
+            j.location_type, j.location_city, j.salary_min, j.salary_max,
+            j.is_salary_visible, j.status, c.name AS company_name
      FROM jobs j
      JOIN companies c ON c.id = j.company_id
      ${where}

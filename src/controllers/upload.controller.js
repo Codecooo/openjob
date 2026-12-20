@@ -78,22 +78,25 @@ export const getAllDocumentsByUser = async (req, res, next) => {
 }
 
 export const deleteDocument = async (req, res, next) => {
-    if (!req.params.documentId) {
-        throw fail(400, 'No id supplied');
-    }
-
-    const { rows } = await pool.query('SELECT filename FROM documents WHERE id = ($1)', [req.params.documentId]);
-    if (!rows) {
+    if (!req.params.documentId || !isUuid(req.params.documentId)) {
         throw fail(404, 'No document found');
     }
 
-    const filepath = `${UPLOAD_FOLDER}/${rows[0].filename}`;
+    const { rows } = await pool.query('SELECT filename FROM documents WHERE id = $1', [req.params.documentId]);
+    if (!rows[0]) {
+        throw fail(404, 'No document found');
+    }
+
+    const filepath = resolve(UPLOAD_FOLDER, rows[0].filename);
     try {
         await unlink(filepath);
-        await pool.query('DELETE FROM documents WHERE id = ($1)', [req.params.documentId]);
     } catch (error) {
-        console.log(error);
+        if (error.code !== 'ENOENT') {
+            throw error;
+        }
     }
+
+    await pool.query('DELETE FROM documents WHERE id = $1', [req.params.documentId]);
 
     respond(res, {}, 200, 'success');
 }

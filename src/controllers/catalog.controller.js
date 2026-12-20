@@ -28,8 +28,9 @@ export function createCatalogController({
         respond(addCachingHeader(res), JSON.parse(all), 200, 'success');
       } catch (error) {
         const all = await listRecords(table);
-        await cacheService.set(cacheKey, JSON.stringify(all));
-        respond(addDatabaseHeader(res), { [listKey]: all});        
+        const payload = { [listKey]: all };
+        await cacheService.set(cacheKey, JSON.stringify(payload));
+        respond(addDatabaseHeader(res), payload);
       }
     },
 
@@ -50,6 +51,7 @@ export function createCatalogController({
 
     async create(req, res) {
       const item = await createRecord(req.body);
+      await cacheService.delete(`${table}:${item.id}`);
       await cacheService.delete(`${table}:all`);
       respond(res, item , 201, createMessage);
     },

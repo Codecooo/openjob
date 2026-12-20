@@ -1,3 +1,4 @@
+import 'dotenv/config';
 import express from 'express';
 import routes from './routes/index.js';
 import { errorHandler, notFound } from './middleware/error-handler.js';
@@ -12,7 +13,7 @@ app.use(routes);
 
 app.use((err, req, res, next) => {
   if (err instanceof MulterError || err.message === 'Only PDF file is required') {
-    return res.status(400).json({ error: err.message });
+    return res.status(400).json({ status: 'failed', message: err.message });
   }
   next(err);
 });
