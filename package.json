@@ -1,0 +1,29 @@
+{
+  "name": "asah-be",
+  "version": "1.0.0",
+  "description": "",
+  "main": "src/server.js",
+  "scripts": {
+    "start:dev": "node --watch src/server.js",
+    "db:migrate": "node src/db/migrate.js",
+    "migrate:up": "node src/db/migrate.js",
+    "test": "node --test"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "dependencies": {
+    "amqplib": "^2.4.4",
+    "bcryptjs": "^3.0.2",
+    "dotenv": "^16.6.1",
+    "express": "^5.3.0",
+    "joi": "^17.13.3",
+    "jsonwebtoken": "^9.0.2",
+    "multer": "^2.5.0",
+    "node-pg-migrate": "^8.0.3",
+    "nodemailer": "^10.6.8",
+    "pg": "^8.16.3",
+    "redis": "^6.4.0"
+  }
+}
