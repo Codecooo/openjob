@@ -90,7 +90,7 @@ export const deleteDocument = async (req, res, next) => {
     const filepath = `${UPLOAD_FOLDER}/${rows[0].filename}`;
     try {
         await unlink(filepath);
-        await pool.query('DELETE FROM documents WHERE id == ($1)', [req.params.documentId]);
+        await pool.query('DELETE FROM documents WHERE id = ($1)', [req.params.documentId]);
     } catch (error) {
         console.log(error);
     }

@@ -13,6 +13,12 @@ export async function up(pgm) {
       references: '"categories"',
       onDelete: 'CASCADE',
     },
+    owner_user_id: {
+      type: 'uuid',
+      notNull: true,
+      references: '"users"',
+      onDelete: 'CASCADE',
+    },
     title: { type: 'varchar(180)', notNull: true },
     description: { type: 'text', notNull: true },
     job_type: { type: 'varchar(40)', notNull: true },

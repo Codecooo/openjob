@@ -55,7 +55,12 @@ export async function getJob(req, res) {
 }
 
 export async function createJob(req, res) {
-  respond(res, await insertRecord('jobs', req.body), 201, 'Job created successfully');
+  const job = await insertRecord('jobs', {
+    ...req.body,
+    owner_user_id: req.user.id,
+  });
+
+  respond(res, job, 201, 'Job created successfully');
 }
 
 export async function updateJob(req, res) {

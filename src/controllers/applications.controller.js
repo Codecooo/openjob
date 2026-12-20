@@ -10,17 +10,21 @@ import { cacheService } from '../app.js';
 import ApplicationService from '../services/applications.service.js';
 
 export async function createApplication(req, res) {
-  const message = {
-    user_id: req.user.id,
-    job_id: req.body.job_id,
-    status: req.body.status
-  };
+  const { rows } = await pool.query(
+    `INSERT INTO applications (user_id, job_id, status)
+    VALUES ($1, $2, 'pending')
+    RETURNING id`,
+    [req.user.id, req.body.job_id]
+  );
 
-  const hirer = await pool.query('SELECT * FROM ')
+  const applicationId = rows[0].id;
 
-  await ApplicationService.sendMessage('application:jobs', JSON.stringify(message));
+  await ApplicationService.sendMessage(
+    'application:jobs',
+    JSON.stringify({ application_id: applicationId })
+  );
   await cacheService.delete(`applicationsUser:${req.user.id}`);
-  respond(addDatabaseHeader(res), message, 201, 'Application created successfully');
+  respond(addDatabaseHeader(res), applicationId, 201, 'Application created successfully');
 }
 
 export async function listApplications(req, res) {
