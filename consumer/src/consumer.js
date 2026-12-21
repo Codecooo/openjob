@@ -1,7 +1,7 @@
 import 'dotenv/config';
 import amqp from 'amqplib';
-import Listener from './services/listener.js';
-import MailSender from './services/mail.js';
+import Listener from './listener.js';
+import MailSender from './mail.js';
 
 const QUEUE = 'application:jobs';
 
